@@ -24,11 +24,7 @@ Header lines start with `#`; after `# ---` each line is `timestamp<TAB>event_typ
 ## Implementations
 
 ```bash
-# Until the PyPI release, install from GitHub together with its OperantKit dependencies.
-pip install git+https://github.com/OperantKit/contingency-dsl-py \
-            git+https://github.com/OperantKit/contingency-py \
-            git+https://github.com/OperantKit/experiment-core \
-            git+https://github.com/OperantKit/session-recorder   # Python writer (OklSink) and reader (read_log, iter_records)
+pip install operantkit-session-recorder   # Python writer (OklSink) and reader (read_log, iter_records)
 ```
 
 ## Docs
