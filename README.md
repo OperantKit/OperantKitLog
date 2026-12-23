@@ -49,6 +49,23 @@ or with standard text tools:
 grep -v '^#' spec/conformance/valid/01-minimal.txt | awk -F'\t' '$2 == "response"' | wc -l   # 3
 ```
 
+### Recording a habituation period
+
+A log can start before the schedule does. These lines are from [`spec/conformance/valid/08-phase-ended-by.txt`](spec/conformance/valid/08-phase-ended-by.txt):
+
+```text
+0.0	phase_enter	habituation	-	-	-	-
+12.5	response	0	-	-
+60.0	phase_exit	habituation	experimenter
+```
+
+The response at 12.5 s belongs to the habituation phase, in which no schedule is in effect. The last column of `phase_exit` (`ended_by`) says what ended the phase: `experimenter`, `time`, `responses`, or `reinforcers`. The schedule starts later in the same file, at the change to `RUNNING`:
+
+```text
+70.0	phase_enter	training	-	-	-	-
+70.0	state_change	IDLE	RUNNING
+```
+
 ## What is inside
 
 | File / dir | Purpose |
@@ -57,7 +74,7 @@ grep -v '^#' spec/conformance/valid/01-minimal.txt | awk -F'\t' '$2 == "response
 | [`spec/header.md`](spec/header.md) | Header grammar: required / optional fields, sections, terminator |
 | [`spec/codebook.md`](spec/codebook.md) | The 9 canonical event types and their fields; codebook declaration syntax |
 | [`spec/grammar.ebnf`](spec/grammar.ebnf) | Formal EBNF grammar |
-| [`spec/conformance/valid/`](spec/conformance/valid/) | 6 example files every conformant reader must accept |
+| [`spec/conformance/valid/`](spec/conformance/valid/) | 7 example files every conformant reader must accept |
 | [`spec/conformance/invalid/`](spec/conformance/invalid/) | 5 example files every conformant reader must reject; the second line of each states the rule it breaks |
 
 OKL v1 is the contract between programs that produce session logs (recorders, hardware bridges) and programs that consume them (analyses, dashboards). Keeping the specification apart from any one implementation keeps the format language-independent.

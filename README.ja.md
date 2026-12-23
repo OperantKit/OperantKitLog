@@ -49,6 +49,23 @@ print(log.meta.session_name, [(e.timestamp, e.operandum) for e in log.events])
 grep -v '^#' spec/conformance/valid/01-minimal.txt | awk -F'\t' '$2 == "response"' | wc -l   # 3
 ```
 
+### 馴化の時間を記録する
+
+ログは、スケジュールより前から始められます。次の行は [`spec/conformance/valid/08-phase-ended-by.txt`](spec/conformance/valid/08-phase-ended-by.txt) の一部です。
+
+```text
+0.0	phase_enter	habituation	-	-	-	-
+12.5	response	0	-	-
+60.0	phase_exit	habituation	experimenter
+```
+
+12.5 秒の反応は馴化のフェイズの反応で、このフェイズにはスケジュールがありません。`phase_exit` の最後の列 (`ended_by`) は、フェイズが何で終わったかを示します。値は `experimenter` (実験者の操作)・`time` (時間)・`responses` (反応の数)・`reinforcers` (強化子の数) です。スケジュールは同じファイルの後の方、`RUNNING` への変化で始まります。
+
+```text
+70.0	phase_enter	training	-	-	-	-
+70.0	state_change	IDLE	RUNNING
+```
+
 ## 中身
 
 | ファイル / ディレクトリ | 役割 |
@@ -57,7 +74,7 @@ grep -v '^#' spec/conformance/valid/01-minimal.txt | awk -F'\t' '$2 == "response
 | [`spec/header.md`](spec/header.md) | ヘッダの文法：必須 / 任意の項目、セクション、終端の行 |
 | [`spec/codebook.md`](spec/codebook.md) | 正典の 9 種類の出来事とその項目、codebook の宣言の書き方 |
 | [`spec/grammar.ebnf`](spec/grammar.ebnf) | EBNF による形式文法 |
-| [`spec/conformance/valid/`](spec/conformance/valid/) | 仕様に適合する読み取りプログラムが必ず受け付ける 6 つの例のファイル |
+| [`spec/conformance/valid/`](spec/conformance/valid/) | 仕様に適合する読み取りプログラムが必ず受け付ける 7 つの例のファイル |
 | [`spec/conformance/invalid/`](spec/conformance/invalid/) | 仕様に適合する読み取りプログラムが必ず拒否する 5 つの例のファイル。各ファイルの 2 行目に、破っている規則が書かれています |
 
 OKL v1 は、セッションのログを作るプログラム (記録プログラム、ハードウェアとの橋渡し) と、ログを使うプログラム (分析、ダッシュボード) の間の約束です。仕様をどの実装からも切り離しておくことで、形式が特定の言語に依存しなくなります。

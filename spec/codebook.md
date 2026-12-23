@@ -114,9 +114,45 @@ The start of a phase, optionally annotated with a context (per the
 The end of a phase. Pairs with the most recent `phase_enter` of the
 same `label`.
 
-| Field   | Type | Optional? | Meaning                  |
-|---------|------|-----------|--------------------------|
-| `label` | str  | no        | Phase label               |
+| Field      | Type | Optional? | Meaning                                     |
+|------------|------|-----------|---------------------------------------------|
+| `label`    | str  | no        | Phase label                                 |
+| `ended_by` | str  | yes       | What ended the phase (values below). Absent when the writer does not record it |
+
+Values of `ended_by`:
+
+| Value          | The phase ended because                                       |
+|----------------|---------------------------------------------------------------|
+| `experimenter` | the person running the session ended it by an operation       |
+| `time`         | a duration set in advance elapsed                             |
+| `responses`    | a number of responses set in advance was reached              |
+| `reinforcers`  | a number of reinforcers set in advance was reached            |
+
+When several conditions were set, `ended_by` names the one that was met.
+A writer MUST use these values for these reasons and MAY use another word
+for any other reason. A reader MUST NOT reject a value it does not know.
+A file whose codebook declares `phase_exit : label:str`, without
+`ended_by`, stays valid; the field then reads as absent.
+
+The field is on `phase_exit` only: a phase that follows directly started
+for the reason the previous one ended. A change of component arranged by
+the schedule itself is a `component_change`, not a phase boundary.
+
+#### Phases without a schedule
+
+A phase need not have a schedule. In a habituation period before the
+session, for example, responses are recorded but have no arranged
+consequence. In a log that records `state_change`, no schedule is in
+effect before the first change to `RUNNING`, nor from a change to
+`FINISHED` or `IDLE` until the next change to `RUNNING`; a phase that lies
+wholly in such a stretch has no schedule. Its responses are ordinary
+`response` lines and belong to the phase whose `phase_enter` and
+`phase_exit` enclose them.
+
+The header's `session_start` is the origin of the timestamps, not the
+start of the schedule: the change from `IDLE` to `RUNNING` may come later.
+[`08-phase-ended-by.txt`](conformance/valid/08-phase-ended-by.txt) shows
+such a log.
 
 ### `stimulus_on`
 

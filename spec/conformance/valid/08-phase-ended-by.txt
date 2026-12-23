@@ -1,0 +1,42 @@
+# OKL v1
+# session_name = "habituation-then-fr2"
+# clock_type = "ManualClock"
+# session_start = 0.0
+# meta:
+#   schedule_dsl = "FR 2"
+# events:
+#   response          : id:int operandum:int? device_time:float?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+#   phase_enter       : label:str name:str? time:str? location:str? cue:str?
+#   phase_exit        : label:str ended_by:str?
+# ---
+0.0	phase_enter	habituation	-	-	-	-
+12.5	response	0	-	-
+60.0	phase_exit	habituation	experimenter
+60.0	phase_enter	lever_exposure	-	-	-	-
+63.0	response	1	-	-
+70.0	response	2	-	-
+70.0	phase_exit	lever_exposure	responses
+70.0	phase_enter	training	-	-	-	-
+70.0	state_change	IDLE	RUNNING
+71.0	response	3	-	-
+72.0	response	4	-	-
+72.0	reinforcer_start	0	1.0	-
+72.0	state_change	RUNNING	REINFORCING
+75.0	reinforcer_end	0	-
+75.0	state_change	REINFORCING	RUNNING
+76.0	response	5	-	-
+77.5	response	6	-	-
+77.5	reinforcer_start	1	1.0	-
+77.5	state_change	RUNNING	REINFORCING
+80.5	reinforcer_end	1	-
+80.5	state_change	REINFORCING	RUNNING
+80.5	state_change	RUNNING	FINISHED
+80.5	phase_exit	training	reinforcers
+80.5	phase_enter	post_session	-	-	-	-
+85.0	response	7	-	-
+110.5	phase_exit	post_session	time
+110.5	phase_enter	removal	-	-	-	-
+125.0	phase_exit	removal	-
