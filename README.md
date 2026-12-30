@@ -2,21 +2,9 @@
 
 :jp: [日本語版 README](README.ja.md)
 
-OperantKitLog (OKL) is the file format in which [OperantKit](https://github.com/OperantKit) records an operant or respondent conditioning session: every response, reinforcer delivery, stimulus onset and offset, state change, and phase, one line per event. This repository is the canonical wire-format specification for OperantKit session logs. It is for anyone who reads, writes, or converts these logs, including people who write a reader in R, MATLAB, or another language.
+**A specification for recording sessions of behavioral experiments.**
 
-- **Plain text.** A short header, then one tab-separated line per event; it opens in any text editor and works with `grep`, `awk`, and spreadsheet import.
-- **Self-describing.** The header declares each event type and the type of each column, so no outside schema is needed.
-- **Checkable.** Example files define what a reader must accept and what it must reject.
-
-This repository is **specification-only**: it contains no executable code. Notes for AI coding agents are in [AGENTS.md](AGENTS.md).
-
-## Installation
-
-Nothing to install. To read and write OKL files from Python, use [session-recorder](https://github.com/OperantKit/session-recorder); its README gives the install command.
-
-## Example
-
-A complete OKL v1 file, [`spec/conformance/valid/01-minimal.txt`](spec/conformance/valid/01-minimal.txt):
+A session of operant or respondent conditioning is written to one text file as a sequence of events in time. One line is one event. Each file declares in its header how it is to be read.
 
 ```text
 # OKL v1
@@ -31,27 +19,28 @@ A complete OKL v1 file, [`spec/conformance/valid/01-minimal.txt`](spec/conforman
 3.0	response	2	0
 ```
 
-Lines starting with `#` are the header: the first line names the format and version, then come the session fields and a codebook that declares each event type with typed columns. `?` marks an optional column, written as `-` when it is empty; here `operandum` (the lever or key the response was made on) is given only for the third response. After `# ---`, each line is one event: time in seconds, event type, then the declared columns, separated by tabs.
+This is a complete file. The header above `# ---` sets out the attributes of the session and the columns of each type of event. Each line below it gives the time in seconds, the type, and its columns, separated by tabs. `-` marks an absent value. [This file](spec/conformance/valid/01-minimal.txt)
 
-Read it with session-recorder:
+## Properties
 
-```python
-from session_recorder import read_log
+- **Self-describing.** Every type of event in the body, with its columns, is declared in the header of the same file. No outside schema is needed to read it.
+- **Readable.** The file is UTF-8 text. It can be read, searched, and counted without special tools.
+- **Extensible.** Types of your own can be declared and added. A reader that follows the header needs no change when types or optional columns are added.
+- **Stable.** A change that breaks compatibility requires a new version line. [Stability contract](spec/wire-format.md#6-stability-contract)
+- **Verifiable.** A [conformance suite](spec/conformance/README.md) holds files to accept and files to reject.
 
-log = read_log("spec/conformance/valid/01-minimal.txt")
-print(log.meta.session_name, [(e.timestamp, e.operandum) for e in log.events])
-# minimal [(0.0, None), (1.5, None), (3.0, 0)]
-```
+## Events
 
-or with standard text tools:
+| Type | What it records |
+|---|---|
+| `response` | A response and its operandum |
+| `reinforcer_start`, `reinforcer_end` | The start and end of a reinforcer |
+| `stimulus_on`, `stimulus_off` | The start and end of a stimulus |
+| `phase_enter`, `phase_exit` | The start and end of a phase |
 
-```bash
-grep -v '^#' spec/conformance/valid/01-minimal.txt | awk -F'\t' '$2 == "response"' | wc -l   # 3
-```
+A stimulus is recorded without naming a theoretical role such as CS or US, so that one record can be read from different theories. [Other types, and declaring your own](spec/codebook.md)
 
-### Recording a habituation period
-
-A log can start before the schedule does. These lines are from [`spec/conformance/valid/08-phase-ended-by.txt`](spec/conformance/valid/08-phase-ended-by.txt):
+Phases bring the time outside a schedule into the record. Here, the experimenter ends a habituation phase at 60 seconds.
 
 ```text
 0.0	phase_enter	habituation	-	-	-	-
@@ -59,46 +48,43 @@ A log can start before the schedule does. These lines are from [`spec/conformanc
 60.0	phase_exit	habituation	experimenter
 ```
 
-The response at 12.5 s belongs to the habituation phase, in which no schedule is in effect. The last column of `phase_exit` (`ended_by`) says what ended the phase: `experimenter`, `time`, `responses`, or `reinforcers`. The schedule starts later in the same file, at the change to `RUNNING`:
+[The whole file](spec/conformance/valid/08-phase-ended-by.txt)
 
-```text
-70.0	phase_enter	training	-	-	-	-
-70.0	state_change	IDLE	RUNNING
+## Implementations
+
+| Purpose | Implementation |
+|---|---|
+| Reading and writing in Python | [session-recorder](https://github.com/OperantKit/session-recorder) |
+| Reading and writing in Rust | [session-recorder-rs](https://github.com/OperantKit/session-recorder-rs) |
+| Figures and analysis | [session-analyzer](https://github.com/OperantKit/session-analyzer) |
+
+```python
+# pip install operantkit-session-recorder
+from session_recorder import read_log
+
+log = read_log("spec/conformance/valid/01-minimal.txt")
+print(log.meta.session_name, [(e.timestamp, e.operandum) for e in log.events])
+# minimal [(0.0, None), (1.5, None), (3.0, 0)]
 ```
 
-## What is inside
+Command-line tools work as well.
 
-| File / dir | Purpose |
+```bash
+grep -v '^#' spec/conformance/valid/01-minimal.txt | awk -F'\t' '$2 == "response"' | wc -l   # 3
+```
+
+## Specification
+
+| Document | What it defines |
 |---|---|
-| [`spec/wire-format.md`](spec/wire-format.md) | Overview: file structure, magic line, header, body, TSV escaping, stability contract |
-| [`spec/header.md`](spec/header.md) | Header grammar: required / optional fields, sections, terminator |
-| [`spec/codebook.md`](spec/codebook.md) | The 9 canonical event types and their fields; codebook declaration syntax |
-| [`spec/grammar.ebnf`](spec/grammar.ebnf) | Formal EBNF grammar |
-| [`spec/conformance/valid/`](spec/conformance/valid/) | 7 example files every conformant reader must accept |
-| [`spec/conformance/invalid/`](spec/conformance/invalid/) | 5 example files every conformant reader must reject; the second line of each states the rule it breaks |
+| [Wire format](spec/wire-format.md) | Encoding, body lines, escaping, stability |
+| [Header](spec/header.md) | Attributes of the session |
+| [Codebook](spec/codebook.md) | Types of events and their columns |
+| [Formal grammar](spec/grammar.ebnf) | The syntax in EBNF |
+| [Conformance suite](spec/conformance/README.md) | [`valid/`](spec/conformance/valid/) is accepted, [`invalid/`](spec/conformance/invalid/) is rejected |
 
-OKL v1 is the contract between programs that produce session logs (recorders, hardware bridges) and programs that consume them (analyses, dashboards). Keeping the specification apart from any one implementation keeps the format language-independent.
+## Documents
 
-Implementations:
+- [Notes for AI coding agents](AGENTS.md)
 
-- Python writer / reader: [session-recorder](https://github.com/OperantKit/session-recorder). Its tests run every file under `spec/conformance/`.
-- Python consumer: [session-analyzer](https://github.com/OperantKit/session-analyzer) (uses session-recorder's parser).
-
-### Stability contract
-
-The OKL v1 wire format is stable. Breaking changes to the magic line, the header grammar, or the canonical codebook require a new format version (`# OKL v2`) and a transition window during which both versions parse.
-
-Adding **new event types** to the canonical codebook is a non-breaking change. Adding **new optional fields** to existing event types is also non-breaking, because every consumer reads the codebook from the file's own header rather than from a hard-coded schema.
-
-### Conformance
-
-Implementations MUST accept every file under [`spec/conformance/valid/`](spec/conformance/valid/) and reject every file under [`spec/conformance/invalid/`](spec/conformance/invalid/). See [`spec/conformance/README.md`](spec/conformance/README.md) for how to add a fixture.
-
-## Limitations
-
-- The only implementation is in Python ([session-recorder](https://github.com/OperantKit/session-recorder)). A reader in another language has to be written against this specification.
-- The specification names `.txt` as the file extension; readers may accept other extensions when the magic line `# OKL v1` is present.
-
-## License
-
-MIT. See [LICENSE](LICENSE).
+MIT License. [LICENSE](LICENSE)

@@ -29,7 +29,7 @@ pip install operantkit-session-recorder   # Python writer (OklSink) and reader (
 
 ## Docs
 
-- [README](https://github.com/OperantKit/OperantKitLog/blob/main/README.md): contents, example, stability contract, conformance
+- [README](https://github.com/OperantKit/OperantKitLog/blob/main/README.md): what a log looks like, how to read one, examples of events
 - [AGENTS.md](https://github.com/OperantKit/OperantKitLog/blob/main/AGENTS.md): when to use this specification and what not to do
 - [Wire format](https://github.com/OperantKit/OperantKitLog/blob/main/spec/wire-format.md): file structure, escaping, stability contract
 - [Header](https://github.com/OperantKit/OperantKitLog/blob/main/spec/header.md) and [codebook](https://github.com/OperantKit/OperantKitLog/blob/main/spec/codebook.md): required fields and canonical event types

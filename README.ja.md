@@ -2,21 +2,9 @@
 
 :gb: [English README](README.md)
 
-OperantKitLog (OKL) は、[OperantKit](https://github.com/OperantKit) がオペラント条件づけやレスポンデント条件づけのセッションを記録するファイル形式です。反応・強化子の提示・刺激の始まりと終わり・状態の変化・フェイズのすべてを、1 つの出来事につき 1 行で記録します。このリポジトリは、OperantKit のセッションログの正典の wire format 仕様です。これらのログを読む人・書く人・変換する人、R や MATLAB などの言語で読み取りプログラムを書く人のためのものです。
+**行動実験のセッション記録の仕様。**
 
-- **プレーンテキストです。** 短いヘッダの後に、1 つの出来事につきタブ区切りの 1 行が続きます。どのテキストエディタでも開け、`grep`・`awk`・表計算ソフトへの読み込みがそのまま使えます。
-- **ファイルが自分自身を説明します。** ヘッダが出来事の種類ごとに各列の型を宣言するため、外部のスキーマは要りません。
-- **確かめられます。** 読み取りプログラムが受け付けるべきファイルと拒否すべきファイルを、例のファイルで定めています。
-
-このリポジトリには**仕様だけ**があり、実行できるコードは含みません。AI コーディングエージェント向けの案内は [AGENTS.md](AGENTS.md) にあります。
-
-## インストール
-
-インストールするものはありません。Python から OKL ファイルを読み書きするには [session-recorder](https://github.com/OperantKit/session-recorder) を使ってください。インストールの手順はその README にあります。
-
-## 例
-
-完全な OKL v1 ファイル [`spec/conformance/valid/01-minimal.txt`](spec/conformance/valid/01-minimal.txt) です。
+オペラント条件づけとレスポンデント条件づけのセッションを、時刻を持つ出来事の列として、1 つのテキストファイルに記す。1 行が 1 つの出来事である。ファイルは、自らの読み方をヘッダに宣言する。
 
 ```text
 # OKL v1
@@ -31,27 +19,28 @@ OperantKitLog (OKL) は、[OperantKit](https://github.com/OperantKit) がオペ�
 3.0	response	2	0
 ```
 
-`#` で始まる行がヘッダです。1 行目が形式とバージョンを示し、セッションの項目と、出来事の種類ごとに型付きの列を宣言する codebook が続きます。`?` は省略可能な列を示し、空のときは `-` と書きます。ここでは `operandum` (オペランダム：反応が行われたレバーやキー) が 3 回目の反応にだけ記録されています。`# ---` の後は 1 行が 1 つの出来事で、秒単位の時刻・出来事の種類・宣言された列がタブ区切りで並びます。
+上はファイルの全体である。`# ---` より上のヘッダが、セッションの属性と、出来事の種類ごとの列を定める。下の各行は、時刻 (秒)、種類、その列をタブで区切る。`-` は値の不在を表す。[このファイル](spec/conformance/valid/01-minimal.txt)
 
-session-recorder で読む場合:
+## 性質
 
-```python
-from session_recorder import read_log
+- **自己記述性。** 本体に現れる出来事の種類と列は、すべて同じファイルのヘッダに宣言される。読み取りに外部のスキーマを要しない。
+- **可読性。** UTF-8 のテキストである。専用の道具がなくても、読み、検索し、数えることができる。
+- **拡張性。** 固有の種類を宣言して加えられる。ヘッダに従う読み取りプログラムは、種類や省略可能な列が増えても変更を要しない。
+- **安定性。** 互換性を破る変更は、新しい版の宣言行を要する。[安定性の契約](spec/wire-format.md#6-stability-contract)
+- **検証可能性。** 受理すべきファイルと拒否すべきファイルを、[適合テスト](spec/conformance/README.md)として備える。
 
-log = read_log("spec/conformance/valid/01-minimal.txt")
-print(log.meta.session_name, [(e.timestamp, e.operandum) for e in log.events])
-# minimal [(0.0, None), (1.5, None), (3.0, 0)]
-```
+## 出来事
 
-標準のコマンドで読む場合:
+| 種類 | 記録の対象 |
+|---|---|
+| `response` | 反応と、そのオペランダム |
+| `reinforcer_start`、`reinforcer_end` | 強化子の提示の開始と終了 |
+| `stimulus_on`、`stimulus_off` | 刺激の提示の開始と終了 |
+| `phase_enter`、`phase_exit` | フェーズの開始と終了 |
 
-```bash
-grep -v '^#' spec/conformance/valid/01-minimal.txt | awk -F'\t' '$2 == "response"' | wc -l   # 3
-```
+刺激は、CS や US といった理論上の役割を名指さずに記す。同じ記録を、異なる理論から読むためである。[ほかの種類と、固有の種類の宣言](spec/codebook.md)
 
-### 馴化の時間を記録する
-
-ログは、スケジュールより前から始められます。次の行は [`spec/conformance/valid/08-phase-ended-by.txt`](spec/conformance/valid/08-phase-ended-by.txt) の一部です。
+フェーズは、スケジュールの外にある時間も記録の中に置く。次の例では、馴化のフェーズを実験者が 60 秒で終えている。
 
 ```text
 0.0	phase_enter	habituation	-	-	-	-
@@ -59,46 +48,43 @@ grep -v '^#' spec/conformance/valid/01-minimal.txt | awk -F'\t' '$2 == "response
 60.0	phase_exit	habituation	experimenter
 ```
 
-12.5 秒の反応は馴化のフェイズの反応で、このフェイズにはスケジュールがありません。`phase_exit` の最後の列 (`ended_by`) は、フェイズが何で終わったかを示します。値は `experimenter` (実験者の操作)・`time` (時間)・`responses` (反応の数)・`reinforcers` (強化子の数) です。スケジュールは同じファイルの後の方、`RUNNING` への変化で始まります。
+[このファイルの全体](spec/conformance/valid/08-phase-ended-by.txt)
 
-```text
-70.0	phase_enter	training	-	-	-	-
-70.0	state_change	IDLE	RUNNING
+## 実装
+
+| 対象 | 実装 |
+|---|---|
+| Python での読み書き | [session-recorder](https://github.com/OperantKit/session-recorder) |
+| Rust での読み書き | [session-recorder-rs](https://github.com/OperantKit/session-recorder-rs) |
+| 図と分析 | [session-analyzer](https://github.com/OperantKit/session-analyzer) |
+
+```python
+# pip install operantkit-session-recorder
+from session_recorder import read_log
+
+log = read_log("spec/conformance/valid/01-minimal.txt")
+print(log.meta.session_name, [(e.timestamp, e.operandum) for e in log.events])
+# minimal [(0.0, None), (1.5, None), (3.0, 0)]
 ```
 
-## 中身
+コマンドラインの道具でも扱える。
 
-| ファイル / ディレクトリ | 役割 |
+```bash
+grep -v '^#' spec/conformance/valid/01-minimal.txt | awk -F'\t' '$2 == "response"' | wc -l   # 3
+```
+
+## 仕様
+
+| 文書 | 定めること |
 |---|---|
-| [`spec/wire-format.md`](spec/wire-format.md) | 概要：ファイルの構造、magic 行、ヘッダ、本体、TSV のエスケープ、安定性の約束 |
-| [`spec/header.md`](spec/header.md) | ヘッダの文法：必須 / 任意の項目、セクション、終端の行 |
-| [`spec/codebook.md`](spec/codebook.md) | 正典の 9 種類の出来事とその項目、codebook の宣言の書き方 |
-| [`spec/grammar.ebnf`](spec/grammar.ebnf) | EBNF による形式文法 |
-| [`spec/conformance/valid/`](spec/conformance/valid/) | 仕様に適合する読み取りプログラムが必ず受け付ける 7 つの例のファイル |
-| [`spec/conformance/invalid/`](spec/conformance/invalid/) | 仕様に適合する読み取りプログラムが必ず拒否する 5 つの例のファイル。各ファイルの 2 行目に、破っている規則が書かれています |
+| [Wire format](spec/wire-format.md) | 符号化、本体の行、エスケープ、安定性 |
+| [Header](spec/header.md) | セッションの属性 |
+| [Codebook](spec/codebook.md) | 出来事の種類と列 |
+| [形式文法](spec/grammar.ebnf) | EBNF による構文 |
+| [適合テスト](spec/conformance/README.md) | [`valid/`](spec/conformance/valid/) は受理し、[`invalid/`](spec/conformance/invalid/) は拒否する |
 
-OKL v1 は、セッションのログを作るプログラム (記録プログラム、ハードウェアとの橋渡し) と、ログを使うプログラム (分析、ダッシュボード) の間の約束です。仕様をどの実装からも切り離しておくことで、形式が特定の言語に依存しなくなります。
+## 文書
 
-実装:
+- [AI のコーディングエージェント向けの案内](AGENTS.md)
 
-- Python の書き込み / 読み取り: [session-recorder](https://github.com/OperantKit/session-recorder)。そのテストが `spec/conformance/` のファイルをすべて実行します。
-- Python の利用側: [session-analyzer](https://github.com/OperantKit/session-analyzer) (session-recorder のパーサを使います)。
-
-### 安定性の約束
-
-OKL v1 の wire format は安定しています。magic 行・ヘッダの文法・正典の codebook を壊す変更には、新しい形式のバージョン (`# OKL v2`) と、両方のバージョンを読める移行期間が必要です。
-
-正典の codebook に**新しい種類の出来事**を足すことは、壊す変更ではありません。既存の種類に**省略可能な項目**を足すことも、壊す変更ではありません。どの利用側も、決め打ちのスキーマではなく、ファイル自身のヘッダにある codebook を読むからです。
-
-### 適合性
-
-実装は、[`spec/conformance/valid/`](spec/conformance/valid/) のすべてのファイルを受け付け、[`spec/conformance/invalid/`](spec/conformance/invalid/) のすべてのファイルを拒否しなければなりません。例のファイルの足し方は [`spec/conformance/README.md`](spec/conformance/README.md) にあります。
-
-## 制限
-
-- 実装は Python ([session-recorder](https://github.com/OperantKit/session-recorder)) だけです。他の言語の読み取りプログラムは、この仕様に沿って書く必要があります。
-- 仕様が定めるファイルの拡張子は `.txt` です。magic 行 `# OKL v1` があれば、読み取りプログラムは他の拡張子を受け付けてもかまいません。
-
-## ライセンス
-
-MIT です。[LICENSE](LICENSE) を参照してください。
+MIT ライセンス。[LICENSE](LICENSE)
