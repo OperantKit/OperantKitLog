@@ -9,5 +9,5 @@
 1.0	note	with\ttab
 2.0	note	with\nnewline
 3.0	note	with\\backslash
-4.0	note	dash-as-string\-
+4.0	note	\-
 5.0	note	double-dash--in-the-middle

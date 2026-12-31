@@ -179,13 +179,14 @@ The offset of a stimulus presentation. Pairs with the most recent
 
 A file MAY declare event types beyond the canonical set. Custom
 declarations follow the same syntax (§1). A reader sees the
-declarations in the header and parses unknown body rows accordingly.
+declarations in the header and parses the body rows accordingly.
 
-A consumer that does not understand a custom type MAY:
+A consumer that does not understand a declared custom type MAY skip
+those rows, silently or with a warning, or raise an error.
 
-- skip those rows silently, or
-- skip them with a warning, or
-- raise an error, depending on its own configured policy.
+A body row whose type is **not declared** makes the file invalid. A
+reader MUST reject it by default. It MAY offer to skip such rows, with
+or without a warning, when the caller explicitly asks for that.
 
 ## 4. Stability
 

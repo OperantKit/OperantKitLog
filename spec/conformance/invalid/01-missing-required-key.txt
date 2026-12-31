@@ -1,5 +1,4 @@
 # OKL v1
-# violation: required header key `session_start` missing
 # session_name = "missing-required"
 # clock_type = "ManualClock"
 # events:
