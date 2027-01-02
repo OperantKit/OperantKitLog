@@ -78,6 +78,28 @@ lines under `# meta:` are normal `key = <toml_value>` pairs:
 
 Allowed value types: TOML basic-string, integer, float, boolean.
 
+### 5.1 Names with a fixed meaning
+
+All of these are optional. A writer that records one of these facts
+SHOULD use the name given here, and MUST NOT use the name for anything
+else.
+
+| Key                      | Type   | Meaning                                                       |
+|--------------------------|--------|---------------------------------------------------------------|
+| `version.<package>`      | string | Version of a software package that took part in the session, one line per package. `<package>` is the name under which the package is distributed |
+| `seed`                   | int    | Seed of the draws that the program makes outside the schedule: the simulated subject, or the order of the trials of a respondent procedure |
+| `schedule_seed`          | int    | Seed from which the schedule draws the values for which its text gives no seed |
+
+- A writer SHOULD record the versions without being asked.
+- `seed` and `schedule_seed` are written only when such draws take place.
+- When a name is absent, the fact is unknown. A reader MUST NOT fill in
+  a value.
+
+The `version.` lines depend on the software that wrote the file, and
+nothing else in the file does. To check that two implementations write
+the same record of a session, compare the files without the
+`version.` lines.
+
 ## 6. `notes:` section
 
 A list of free-form post-hoc annotation strings. Continuation lines

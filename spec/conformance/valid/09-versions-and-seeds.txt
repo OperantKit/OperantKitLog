@@ -1,0 +1,18 @@
+# OKL v1
+# session_name = "versions-and-seeds"
+# clock_type = "ManualClock"
+# session_start = 0.0
+# meta:
+#   dsl = "VI 10-s"
+#   seed = 1
+#   schedule_seed = 9007199254740991
+#   version.example-recorder = "0.2.0"
+#   version.example_engine = "1.4.0rc1"
+# events:
+#   response          : id:int operandum:int?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+# ---
+0.0	state_change	IDLE	RUNNING
+0.5	response	0	-
